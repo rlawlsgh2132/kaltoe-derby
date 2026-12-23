@@ -1,9 +1,10 @@
 // 친구와 같이 하기의 통신. 따로 운영하는 서버 없이 무료 공개 MQTT 중계 두 곳에 동시에 붙어 상태를 주고받는다.
 // 한 곳이 멈춰도 다른 한 곳으로 이어진다. 공개 중계이므로 별명과 게임 상태 말고는 아무것도 보내지 않는다.
+// 경주 계산이 바뀌면 ROOT의 버전을 올린다. 옛 화면과 섞이면 서로 다른 결과를 보게 된다.
 // index.html은 window.claude.use('room')으로 이 객체를 받는다.
 {
 const BROKERS = window.KT_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-const ROOT = 'kaltoe-derby/v1/', BEAT = 5000, DEAD = 90000, SUSPECT = 8000;
+const ROOT = 'kaltoe-derby/v2/', BEAT = 5000, DEAD = 90000, SUSPECT = 8000;
 const id = [...crypto.getRandomValues(new Uint8Array(8))].map(v => v.toString(36).padStart(2, '0')).join('');
 const byeTopic = ROOT + 'bye/' + id;
 const dec = new TextDecoder();
