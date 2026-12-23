@@ -58,7 +58,7 @@ h2{font:400 22px/1.15 "Black Han Sans",sans-serif;margin:0 0 4px}
 #judge{font-weight:700;min-height:24px;margin:0;color:var(--redt)}
 ol{list-style:none;margin:10px 0 0;padding:0}
 li{display:grid;grid-template-columns:44px 32px minmax(0,1fr) auto;gap:10px;align-items:center;border-top:1px solid var(--line);padding:7px 8px;font-variant-numeric:tabular-nums}
-li.me{background:var(--pick)}li>b:first-child{font-size:18px}
+li .sty{font-size:13px;font-weight:600;color:var(--soft);padding:1px 6px;border-radius:4px;white-space:nowrap}li.me .sty{color:var(--ink)}li.me{background:var(--pick)}li>b:first-child{font-size:18px}
 .big{font:400 clamp(34px,5vw,46px)/1.1 "Black Han Sans",sans-serif;margin:4px 0 8px}
 .win{color:var(--redt)}
 #full,#party{grid-column:1/-1}
@@ -208,11 +208,16 @@ $('next').onclick=()=>{if(M){nextRace();return}S.no++;newCard();mode='bet';R=mak
 
 function ranks(){const o=order(R),x0=o[0].x;$('rank').innerHTML=o.map((h,i)=>{const me=B?.s.includes(h.i);
  let g=h.ft&&mode=='end'?fmt(h.ft):i==0?'선두':(Math.max(0,x0-h.x)/2.4).toFixed(1)+'마신';
- return `<li class="${me?'me':''}"><b>${i+1}위</b>${cap(h.i)}<b>${nameOf(h.i)}</b><span>${h.ft||R.wait<=0?g:''}</span></li>`}).join('')}
+ return `<li class="${me?'me':''}"><b>${i+1}위</b>${cap(h.i)}<b>${nameOf(h.i)} <small class="sty"${h.on>R.t&&!h.ft&&mode=='run'?` style="background:${SCOL[POOL[S.card.e[h.i].id][4]]};color:#fff"`:''}>${STY[POOL[S.card.e[h.i].id][4]]}</small></b><span>${h.ft||R.wait<=0?g:''}</span></li>`}).join('')}
 const fmt=t=>{t*=TS;return `${t/60|0}:${(t%60).toFixed(1).padStart(4,'0')}`};
 const pick=a=>a[Math.random()*a.length|0];
 const has=w=>(w.charCodeAt(w.length-1)-0xac00)%28>0,ga=w=>w+(has(w)?'이':'가'),eun=w=>w+(has(w)?'은':'는');
-function talk(){const o=order(R),a=nameOf(o[0].i),b=nameOf(o[1].i),p=o[0].x/R.D,rem=R.D-o[0].x,z=nameOf(o[N-1].i),gap=(o[0].x-o[1].x)/2.4;
+// 각질이 실제로 힘을 쓰는 순간을 잡는다. 앞에서 뛰는 말은 초반에 앞자리를 잡았을 때, 뒤에서 오는 말은 후반에 무리보다 빠를 때
+const SCOL=['#d92d20','#b4530a','#1d5fc2','#7a2fb0'];
+function mark(o){const run=o.filter(h=>!h.ft),avg=run.reduce((a,h)=>a+h.v,0)/(run.length||1);
+ o.forEach((h,i)=>{if(h.ft||R.t<1.5)return;const p=h.x/R.D,s=POOL[S.card.e[h.i].id][4],fast=h.v>avg*1.004;
+  if(s==0?p<.4&&i<2:s==1?p<.45&&i>0&&i<4&&fast:s==2?p>.55&&p<.9&&fast:p>.68&&fast)h.on=R.t+1.5})}
+function talk(){const o=order(R);mark(o);const a=nameOf(o[0].i),b=nameOf(o[1].i),p=o[0].x/R.D,rem=R.D-o[0].x,z=nameOf(o[N-1].i),gap=(o[0].x-o[1].x)/2.4;
  const once=(k,c,t)=>{if(c&&!flags[k]){flags[k]=1;say(t);talkT=R.t+2.4;return 1}};
  if(once('s',1,`출발했습니다! ${ga(a)} 먼저 치고 나옵니다.`))return;
  if(once('f',rem<=0,`${a}, 결승선 통과!`))return;
@@ -220,6 +225,8 @@ function talk(){const o=order(R),a=nameOf(o[0].i),b=nameOf(o[1].i),p=o[0].x/R.D,
  if(once('c',p>.62,`4코너를 돌아 직선주로! 맨 앞은 ${a}, ${ga(z)} 뒤에서 기회를 봅니다.`))return;
  if(rem<=0)return;
  if(lead!=o[0].i&&R.t>talkT-1.4){lead=o[0].i;say(pick([`선두가 바뀝니다! ${ga(a)} 앞으로!`,`${ga(a)} ${b}${has(b)?'을':'를'} 제칩니다!`]));talkT=R.t+2.2;return}
+ const k=o.find(h=>h.on>R.t&&POOL[S.card.e[h.i].id][4]>1&&!flags['k'+h.i]);
+ if(k&&R.t>talkT-1.2){flags['k'+k.i]=1;const c=POOL[S.card.e[k.i].id][4];say(c==3?`${ga(nameOf(k.i))} 뒤에서 추입합니다! 무섭게 올라옵니다!`:`${ga(nameOf(k.i))} 선입 자리에서 속도를 올립니다!`);talkT=R.t+2.2;return}
  if(R.t<talkT)return;talkT=R.t+3;lead=o[0].i;
  const me=B&&o.findIndex(h=>h.i==B.s[0]);const L=[`${a}, 그 뒤로 ${b}, 다음이 ${nameOf(o[2].i)}입니다.`,p<.6?`${eun(z)} 맨 뒤에서 숨을 고르고 있습니다.`:`${nameOf(o[2].i)}도 3위에서 따라붙습니다.`,gap>2?`${ga(a)} 여유 있게 달아납니다.`:`${a}, ${b} 나란히 달립니다.`];
  if(B)L.push(`응원하시는 ${eun(nameOf(B.s[0]))} 지금 ${me+1}위입니다.`,`응원하시는 ${eun(nameOf(B.s[0]))} 지금 ${me+1}위입니다.`);say(pick(L))}
@@ -305,6 +312,9 @@ function scene(t){const r=R,run=mode!='bet'&&r.wait<=0,al=run?acc/DT:0,pos=h=>h.
   // 머리가 결승선에 닿는 순간이 h.x 이므로 그림 중심은 머리 길이만큼 뒤
   horse(i,X-(run?66*s:66*s-46*sc(3)+10),Y,s,-ph,run,me,t);
   if(!run){const nx=X+46*sc(3)+14*s,n=nameOf(i);x.font=`700 ${W<500?13:15}px "IBM Plex Sans KR",sans-serif`;x.textAlign='left';const tw=x.measureText(n).width;x.fillStyle=me?'#d92d20':'#3a1d10e0';x.beginPath();x.roundRect(nx,Y-34*s,tw+16,24,5);x.fill();x.fillStyle='#fff';x.fillText(n,nx+8,Y-34*s+17)}}
+ if(mode=='run'&&run)for(let i=0;i<N;i++){const h=r.h[i];if(!(h.on>r.t)||h.ft)continue;const c=POOL[S.card.e[i].id][4],s=sc(i),t2=STY[c]+'!';
+  x.font=`400 ${W<500?15:18}px "Black Han Sans",sans-serif`;const w=x.measureText(t2).width+14,hh=W<500?22:26,X=Math.max(4,sx(xs[i])-128*s-w),Y=laneY(i)-46*s-hh/2;if(sx(xs[i])<0||X>W)continue;
+  x.fillStyle=SCOL[c];x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.roundRect(X,Y,w,hh,5);x.fill();x.stroke();x.fillStyle='#fff';x.textAlign='left';x.fillText(t2,X+7,Y+hh*.74)}
  for(const d of dust){d.l-=.035;d.r+=.35;d.y-=.25}dust=dust.filter(d=>d.l>0);
  // 바깥 난간
  x.fillStyle='#fff';x.fillRect(0,H-13,W,5);for(let m=Math.floor((cam-view/2)/5)*5-5;m<cam+view/2+5;m+=5)x.fillRect(W/2+(m-cam)*ppm,H-13,6,13);
@@ -336,7 +346,7 @@ function apply(g){const old=M.g;
  if(g.ph!='run')return;
  if(M.run!=g.no){M.run=g.no;R=make(g.card,g.seed);R.log=g.log;M.t0=performance.now()-num(g.st)*100;M.st=g.st;const b=okBet(M.bet,g.no);begin(b?{...b,o:oddsOf(g.card.o,b)}:null);return}
  if(g.st!=M.st){M.st=g.st;const t=performance.now()-num(g.st)*100;if(!isHost()&&Math.abs(t-M.t0)>1200)M.t0=t}
- if(g.log.length!=(R.log||[]).length){const n=make(g.card,g.seed);n.log=g.log;while(n.k<R.k)step(n);n.wait=R.wait;n.end=R.end;n.fin=R.fin;R=n}}
+ if(g.log.length!=(R.log||[]).length){const n=make(g.card,g.seed);n.log=g.log;while(n.k<R.k)step(n);n.wait=R.wait;n.end=R.end;n.fin=R.fin;n.h.forEach((h,i)=>h.on=R.h[i].on);R=n}}
 const oddsOf=(o,b)=>b.k==0?o.w[b.s[0]]:b.k==1?o.p[b.s[0]]:o.q[[...b.s].sort().join()]||0;
 // 벽시계 기준으로 경주를 진행한다. 탭이 숨어 있어도 타이머가 같은 함수를 부른다.
 function adv(){if(!M||mode=='bet')return;const el=(performance.now()-M.t0)/1000;if(el<0){R.wait=-el;return}
