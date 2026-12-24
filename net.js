@@ -4,7 +4,7 @@
 // index.html은 window.claude.use('room')으로 이 객체를 받는다.
 {
 const BROKERS = window.KT_BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-const ROOT = 'kaltoe-derby/v4/', BEAT = 5000, DEAD = 90000, SUSPECT = 8000;
+const ROOT = 'kaltoe-derby/v5/', BEAT = 5000, DEAD = 90000, SUSPECT = 8000;
 const id = [...crypto.getRandomValues(new Uint8Array(8))].map(v => v.toString(36).padStart(2, '0')).join('');
 const byeTopic = ROOT + 'bye/' + id;
 const dec = new TextDecoder();
